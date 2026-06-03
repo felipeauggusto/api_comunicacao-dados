@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Produtos</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #273549;
+      --border: #334155;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── AUTH ── */
+    #auth-section {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+    }
+
+    .card h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .card p.subtitle {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-bottom: 24px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--bg); }
+
+    .btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+    .btn-danger { background: var(--danger); color: #fff; padding: 7px 14px; width: auto; font-size: 0.8rem; }
+    .btn-danger:hover { background: #dc2626; }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .alert.error { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.3); color: #fca5a5; }
+    .alert.success { background: rgba(34,197,94,.15); border: 1px solid rgba(34,197,94,.3); color: #86efac; }
+    .alert.show { display: block; }
+
+    /* ── APP ── */
+    #app-section {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .navbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .navbar-brand { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+    .navbar-brand span { color: var(--accent); }
+
+    .navbar-right { display: flex; align-items: center; gap: 16px; }
+    .user-badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ── TOKEN TIMER ── */
+    .token-timer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 16px;
+    }
+
+    .timer-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .timer-display {
+      font-family: 'Courier New', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      min-width: 48px;
+      text-align: center;
+      transition: color 0.3s;
+    }
+
+    .timer-display.ok   { color: var(--success); }
+    .timer-display.warn { color: #f59e0b; }
+    .timer-display.crit { color: var(--danger); animation: pulse 0.8s ease-in-out infinite; }
+
+    @keyframes pulse { 0%,100%{ opacity:1 } 50%{ opacity:.5 } }
+
+    .timer-bar-wrap {
+      width: 80px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1s linear, background 0.3s;
+    }
+
+    .btn-logout {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+    .main-content {
+      flex: 1;
+      padding: 32px;
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .section-header h2 { font-size: 1.3rem; font-weight: 700; }
+    .section-header p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+    /* Add product form */
+    .add-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+
+    .add-form h3 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 160px auto;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .form-row .btn { width: 120px; }
+
+    /* Products table */
+    .products-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .products-card-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .products-card-header h3 { font-size: 0.95rem; font-weight: 600; }
+
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 12px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      padding: 12px 24px;
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--surface2);
+    }
+
+    tbody tr {
+      border-top: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+
+    tbody tr:hover { background: var(--surface2); }
+
+    td {
+      padding: 14px 24px;
+      font-size: 0.9rem;
+    }
+
+    .price-cell { font-weight: 700; color: var(--success); }
+
+    .id-cell {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state svg { opacity: 0.3; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-row td { text-align: center; padding: 32px; color: var(--muted); }
+
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .form-row .btn { width: 100%; }
+      .main-content { padding: 16px; }
+      .navbar { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- AUTH SECTION -->
+<section id="auth-section">
+  <div class="card">
+    <h1>Sistema de Produtos</h1>
+    <p class="subtitle">Faça login ou crie sua conta para continuar</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('login')">Entrar</button>
+      <button class="tab-btn" onclick="switchTab('register')">Registrar</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label for="login-user">Usuário</label>
+        <input id="login-user" type="text" placeholder="Digite seu usuário" required autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="login-pass">Senha</label>
+        <input id="login-pass" type="password" placeholder="Digite sua senha" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary" id="login-btn">Entrar</button>
+      <div class="alert error" id="login-error"></div>
+    </form>
+
+    <!-- Register Form -->
+    <form id="register-form" style="display:none" onsubmit="handleRegister(event)">
+      <div class="form-group">
+        <label for="reg-user">Usuário</label>
+        <input id="reg-user" type="text" placeholder="Escolha um usuário" required autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="reg-pass">Senha</label>
+        <input id="reg-pass" type="password" placeholder="Escolha uma senha" required autocomplete="new-password" />
+      </div>
+      <div class="form-group">
+        <label for="reg-role">Perfil</label>
+        <select id="reg-role">
+          <option value="USER">Usuário</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" id="register-btn">Criar conta</button>
+      <div class="alert error" id="register-error"></div>
+      <div class="alert success" id="register-success"></div>
+    </form>
+  </div>
+</section>
+
+<!-- APP SECTION -->
+<section id="app-section">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/>
+        <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+      </svg>
+      Sistema de <span>Produtos</span>
+    </div>
+    <div class="navbar-right">
+      <div class="token-timer" id="token-timer" style="display:none">
+        <div>
+          <div class="timer-label">Token expira em</div>
+        </div>
+        <div class="timer-display ok" id="timer-display">01:00</div>
+        <div class="timer-bar-wrap">
+          <div class="timer-bar" id="timer-bar" style="width:100%;background:var(--success)"></div>
+        </div>
+      </div>
+      <span class="user-badge" id="user-display"></span>
+      <button class="btn-logout" onclick="logout()">Sair</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="section-header">
+      <div>
+        <h2>Gerenciar Produtos</h2>
+        <p>Adicione e visualize os produtos cadastrados</p>
+      </div>
+    </div>
+
+    <!-- Add Product Form -->
+    <div class="add-form">
+      <h3>Novo Produto</h3>
+      <form onsubmit="handleAddProduct(event)">
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0">
+            <label for="prod-name">Nome do produto</label>
+            <input id="prod-name" type="text" placeholder="Ex: Camiseta azul" required />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="prod-price">Preço (R$)</label>
+            <input id="prod-price" type="number" placeholder="0" min="0" required />
+          </div>
+          <button type="submit" class="btn btn-primary" id="add-btn">Adicionar</button>
+        </div>
+        <div class="alert error" id="add-error"></div>
+        <div class="alert success" id="add-success"></div>
+      </form>
+    </div>
+
+    <!-- Products List -->
+    <div class="products-card">
+      <div class="products-card-header">
+        <h3>Produtos Cadastrados</h3>
+        <span class="badge" id="product-count">0</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Preço</th>
+          </tr>
+        </thead>
+        <tbody id="product-tbody">
+          <tr class="loading-row"><td colspan="3"><div class="spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</section>
+
+<script>
+  const API = 'http://localhost:8080';
+  const TOKEN_DURATION = 60; // segundos — deve ser igual ao backend (1 minuto)
+  let token = null;
+  let currentUser = null;
+  let timerInterval = null;
+  let tokenExpiry = null; // timestamp em ms
+
+  // ── TABS ──
+  function switchTab(tab) {
+    const isLogin = tab === 'login';
+    document.getElementById('login-form').style.display = isLogin ? '' : 'none';
+    document.getElementById('register-form').style.display = isLogin ? 'none' : '';
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0) === isLogin);
+    });
+    clearAlerts();
+  }
+
+  function clearAlerts() {
+    document.querySelectorAll('.alert').forEach(el => el.classList.remove('show'));
+  }
+
+  function showAlert(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+
+  // ── LOGIN ──
+  async function handleLogin(e) {
+    e.preventDefault();
+    clearAlerts();
+    const btn = document.getElementById('login-btn');
+    const login = document.getElementById('login-user').value.trim();
+    const password = document.getElementById('login-pass').value;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password })
+      });
+
+      if (!res.ok) {
+        const msg = await res.text().catch(() => '');
+        throw new Error(msg || `Erro ${res.status}: credenciais inválidas`);
+      }
+
+      const data = await res.json();
+      token = data.token;
+      currentUser = login;
+      enterApp();
+    } catch (err) {
+      showAlert('login-error', err.message || 'Erro ao conectar com o servidor');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+    }
+  }
+
+  // ── REGISTER ──
+  async function handleRegister(e) {
+    e.preventDefault();
+    clearAlerts();
+    const btn = document.getElementById('register-btn');
+    const login = document.getElementById('reg-user').value.trim();
+    const password = document.getElementById('reg-pass').value;
+    const role = document.getElementById('reg-role').value;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const res = await fetch(`${API}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password, role })
+      });
+
+      if (!res.ok) {
+        const msg = await res.text().catch(() => '');
+        throw new Error(msg || `Erro ${res.status}`);
+      }
+
+      showAlert('register-success', 'Conta criada com sucesso! Faça login.');
+      document.getElementById('register-form').reset();
+      setTimeout(() => switchTab('login'), 1500);
+    } catch (err) {
+      showAlert('register-error', err.message || 'Erro ao criar conta');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Criar conta';
+    }
+  }
+
+  // ── APP ──
+  function enterApp() {
+    document.getElementById('auth-section').style.display = 'none';
+    document.getElementById('app-section').style.display = 'flex';
+    document.getElementById('user-display').textContent = currentUser;
+
+    // Lê exp do JWT para calcular tempo restante exato
+    tokenExpiry = getTokenExpiry(token);
+    startTimer();
+    loadProducts();
+  }
+
+  function getTokenExpiry(jwt) {
+    try {
+      const payload = JSON.parse(atob(jwt.split('.')[1]));
+      if (payload.exp) return payload.exp * 1000; // converte para ms
+    } catch (_) {}
+    // fallback: usa TOKEN_DURATION a partir de agora
+    return Date.now() + TOKEN_DURATION * 1000;
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    const timerEl  = document.getElementById('token-timer');
+    const display  = document.getElementById('timer-display');
+    const bar      = document.getElementById('timer-bar');
+    timerEl.style.display = 'flex';
+
+    function tick() {
+      const remaining = Math.max(0, Math.round((tokenExpiry - Date.now()) / 1000));
+      const mins = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      display.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+
+      const pct = (remaining / TOKEN_DURATION) * 100;
+      bar.style.width = pct + '%';
+
+      // Cores progressivas
+      if (remaining > 20) {
+        display.className = 'timer-display ok';
+        bar.style.background = 'var(--success)';
+      } else if (remaining > 10) {
+        display.className = 'timer-display warn';
+        bar.style.background = '#f59e0b';
+      } else {
+        display.className = 'timer-display crit';
+        bar.style.background = 'var(--danger)';
+      }
+
+      if (remaining === 0) {
+        clearInterval(timerInterval);
+        timerEl.style.display = 'none';
+        showSessionExpired();
+      }
+    }
+
+    tick();
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  function showSessionExpired() {
+    logout();
+    // Exibe mensagem na tela de login após redirecionar
+    setTimeout(() => {
+      const el = document.getElementById('login-error');
+      el.textContent = 'Sessão expirada. Faça login novamente.';
+      el.classList.add('show');
+    }, 50);
+  }
+
+  function logout() {
+    clearInterval(timerInterval);
+    token = null;
+    currentUser = null;
+    tokenExpiry = null;
+    document.getElementById('token-timer').style.display = 'none';
+    document.getElementById('auth-section').style.display = '';
+    document.getElementById('app-section').style.display = 'none';
+    document.getElementById('login-form').reset();
+    clearAlerts();
+  }
+
+  // ── PRODUCTS ──
+  async function loadProducts() {
+    const tbody = document.getElementById('product-tbody');
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="3"><div class="spinner"></div></td></tr>';
+
+    try {
+      const res = await fetch(`${API}/product`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (!res.ok) throw new Error(`Erro ${res.status}`);
+
+      const products = await res.json();
+      renderProducts(products);
+    } catch (err) {
+      tbody.innerHTML = `<tr class="loading-row"><td colspan="3" style="color:#fca5a5">Erro ao carregar produtos: ${err.message}</td></tr>`;
+    }
+  }
+
+  function renderProducts(products) {
+    const tbody = document.getElementById('product-tbody');
+    document.getElementById('product-count').textContent = products.length;
+
+    if (products.length === 0) {
+      tbody.innerHTML = `
+        <tr><td colspan="3">
+          <div class="empty-state">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/>
+              <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+            </svg>
+            <p>Nenhum produto cadastrado ainda.</p>
+          </div>
+        </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = products.map(p => `
+      <tr>
+        <td class="id-cell" title="${p.id}">${p.id}</td>
+        <td>${escapeHtml(p.name)}</td>
+        <td class="price-cell">R$ ${Number(p.price).toLocaleString('pt-BR')}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function handleAddProduct(e) {
+    e.preventDefault();
+    clearAlerts();
+    const btn = document.getElementById('add-btn');
+    const name = document.getElementById('prod-name').value.trim();
+    const price = parseInt(document.getElementById('prod-price').value, 10);
+
+    if (!name) { showAlert('add-error', 'Informe o nome do produto'); return; }
+    if (isNaN(price) || price < 0) { showAlert('add-error', 'Informe um preço válido'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const res = await fetch(`${API}/product`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ name, price })
+      });
+
+      if (!res.ok) {
+        const msg = await res.text().catch(() => '');
+        throw new Error(msg || `Erro ${res.status}`);
+      }
+
+      showAlert('add-success', `Produto "${name}" adicionado com sucesso!`);
+      document.getElementById('prod-name').value = '';
+      document.getElementById('prod-price').value = '';
+      await loadProducts();
+    } catch (err) {
+      showAlert('add-error', err.message || 'Erro ao adicionar produto');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Adicionar';
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
